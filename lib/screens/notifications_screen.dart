@@ -1,52 +1,27 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/seller_controller.dart';
 import '../main.dart';
+import '../models/api_models.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({super.key, required this.controller});
+  final SellerController controller;
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  final List<_NotificationItem> items = [
-    _NotificationItem(
-      'New order received',
-      'ORD281026N3C7VD needs confirmation.',
-      Icons.receipt_long_outlined,
-      brand,
-      true,
-    ),
-    _NotificationItem(
-      'Pickup rider assigned',
-      'Rider 11 is assigned to ORD281026A4L8RS.',
-      Icons.local_shipping_outlined,
-      teal,
-      true,
-    ),
-    _NotificationItem(
-      'Order ready for delivery',
-      'ORD261026N7E4HP is ready to be assigned.',
-      Icons.inventory_2_outlined,
-      amber,
-      true,
-    ),
-    _NotificationItem(
-      'Payment received',
-      'Payment was recorded for ORD251026W1Z3NC.',
-      Icons.account_balance_wallet_outlined,
-      teal,
-      false,
-    ),
-    _NotificationItem(
-      'Store update',
-      'Your store hours are 09:00 – 21:00.',
-      Icons.storefront_outlined,
-      brand,
-      false,
-    ),
-  ];
+  late Future<List<AppNotification>> future;
+  @override
+  void initState() {
+    super.initState();
+    future = widget.controller.notifications();
+  }
 
+  void error(Object e) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -57,21 +32,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             child: Row(
               children: [
                 IconButton(
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(54, 54),
-                    backgroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 18,
-                    color: Color(0xff0f1a33),
-                  ),
+                  icon: const Icon(Icons.arrow_back_ios_new),
                 ),
-                const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
                     'Notifications',
@@ -79,96 +42,107 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () => setState(() {
-                    for (final item in items) {
-                      item.unread = false;
+                  onPressed: () async {
+                    try {
+                      await widget.controller.readAllNotifications();
+                      setState(
+                        () => future = widget.controller.notifications(),
+                      );
+                    } catch (e) {
+                      error(e);
                     }
-                  }),
+                  },
                   child: const Text('Mark all read'),
                 ),
               ],
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (_, index) {
-                final item = items[index];
-                return InkWell(
-                  borderRadius: BorderRadius.circular(19),
-                  onTap: () => setState(() => item.unread = false),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: item.unread
-                          ? const Color(0xffeef2fd)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(19),
-                      border: Border.all(
-                        color: item.unread
-                            ? const Color(0xffdbe4fb)
-                            : const Color(0xffe5e9f2),
-                      ),
+            child: FutureBuilder<List<AppNotification>>(
+              future: future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done)
+                  return const Center(child: CircularProgressIndicator());
+                if (snapshot.hasError)
+                  return Center(
+                    child: Text(
+                      'Could not load notifications\n${snapshot.error}',
+                      textAlign: TextAlign.center,
                     ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: item.color.withValues(alpha: .12),
-                          foregroundColor: item.color,
-                          child: Icon(item.icon),
+                  );
+                final items = snapshot.data ?? [];
+                if (items.isEmpty)
+                  return const Center(child: Text('No notifications yet'));
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (_, i) {
+                    final item = items[i];
+                    return InkWell(
+                      onTap: () async {
+                        if (item.unread) {
+                          try {
+                            await widget.controller.readNotification(item.id);
+                            setState(
+                              () => future = widget.controller.notifications(),
+                            );
+                          } catch (e) {
+                            error(e);
+                          }
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: item.unread
+                              ? const Color(0xffeef2fd)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(18),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: brand.withValues(alpha: .12),
+                              foregroundColor: brand,
+                              child: const Icon(Icons.notifications_outlined),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      item.title,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 16,
-                                      ),
+                                  Text(
+                                    item.title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
                                     ),
                                   ),
-                                  if (item.unread)
-                                    Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: brand,
-                                        shape: BoxShape.circle,
-                                      ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    item.message,
+                                    style: const TextStyle(
+                                      color: Color(0xff7b869e),
                                     ),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                item.message,
-                                style: const TextStyle(
-                                  color: Color(0xff7b869e),
-                                  height: 1.35,
+                            ),
+                            if (item.unread)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 5),
+                                child: CircleAvatar(
+                                  radius: 4,
+                                  backgroundColor: brand,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'Just now',
-                                style: TextStyle(
-                                  color: Color(0xff7b869e),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 );
               },
             ),
@@ -177,18 +151,4 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
     ),
   );
-}
-
-class _NotificationItem {
-  _NotificationItem(
-    this.title,
-    this.message,
-    this.icon,
-    this.color,
-    this.unread,
-  );
-  final String title, message;
-  final IconData icon;
-  final Color color;
-  bool unread;
 }

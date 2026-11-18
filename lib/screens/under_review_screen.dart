@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 
 class UnderReviewScreen extends StatelessWidget {
-  const UnderReviewScreen({super.key});
+  const UnderReviewScreen({super.key, this.message});
+  final String? message;
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -28,8 +29,8 @@ class UnderReviewScreen extends StatelessWidget {
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Thanks for registering your store. Our team will verify the details and set up prices and slots — usually within 24 hours.',
+            Text(
+              message ?? 'Thanks for registering your store. Our team will verify the details and set up prices and slots — usually within 24 hours.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Color(0xff7b869e),

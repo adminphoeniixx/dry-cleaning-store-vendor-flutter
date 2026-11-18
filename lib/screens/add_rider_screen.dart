@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../main.dart';
-import 'riders_screen.dart';
+import '../controllers/seller_controller.dart';
 
 class AddRiderScreen extends StatefulWidget {
-  const AddRiderScreen({super.key});
+  const AddRiderScreen({super.key, required this.controller});
+  final SellerController controller;
   @override
   State<AddRiderScreen> createState() => _AddRiderScreenState();
 }
@@ -17,6 +18,7 @@ class _AddRiderScreenState extends State<AddRiderScreen> {
   final _vehicle = TextEditingController();
   final _password = TextEditingController();
   bool active = true;
+  bool loading = false;
 
   @override
   void dispose() {
@@ -28,20 +30,27 @@ class _AddRiderScreenState extends State<AddRiderScreen> {
     super.dispose();
   }
 
-  void _create() {
+  Future<void> _create() async {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.pop(
-      context,
-      RiderData(
-        _name.text.trim(),
-        _phone.text.trim(),
-        _vehicle.text.trim(),
-        0,
-        0,
-      ),
-    );
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Rider account created')));
+    setState(() => loading = true);
+    try {
+      await widget.controller.addRider({
+        'name': _name.text.trim(),
+        'phone': _phone.text.trim(),
+        'email': _email.text.trim(),
+        'vehicle_number': _vehicle.text.trim(),
+        'password': _password.text,
+        'password_confirmation': _password.text,
+        'is_active': active,
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override
@@ -187,9 +196,9 @@ class _AddRiderScreenState extends State<AddRiderScreen> {
               height: 58,
               child: FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: brand),
-                onPressed: _create,
-                child: const Text(
-                  'Create rider account',
+                onPressed: loading ? null : _create,
+                child: Text(
+                  loading ? 'Creating…' : 'Create rider account',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
               ),

@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../main.dart';
 import '../models/order.dart';
+import '../controllers/seller_controller.dart';
 
 class EditItemsScreen extends StatefulWidget {
-  const EditItemsScreen({super.key, required this.order});
+  const EditItemsScreen({
+    super.key,
+    required this.order,
+    required this.controller,
+  });
   final Order order;
+  final SellerController controller;
   @override
   State<EditItemsScreen> createState() => _EditItemsScreenState();
 }
 
 class _EditItemsScreenState extends State<EditItemsScreen> {
+  bool saving = false;
   double get total => widget.order.total;
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -131,9 +138,9 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
                   height: 58,
                   child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: brand),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text(
-                      'Save items',
+                    onPressed: saving ? null : _save,
+                    child: Text(
+                      saving ? 'Saving…' : 'Save items',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -148,6 +155,41 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
       ),
     ),
   );
+  Future<void> _save() async {
+    final items = widget.order.items
+        .where((item) => item.serviceId != null)
+        .map(
+          (item) => <String, dynamic>{
+            'service_id': item.serviceId,
+            if (item.byWeight)
+              'weight': item.weight
+            else ...{
+              'product_id': item.productId,
+              'quantity': item.quantity,
+            },
+          },
+        )
+        .toList();
+    if (items.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No editable items found.')));
+      return;
+    }
+    setState(() => saving = true);
+    try {
+      await widget.controller.updateItems(widget.order.id, items);
+      await widget.controller.refreshHome();
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   Widget _item(OrderItem item) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Row(

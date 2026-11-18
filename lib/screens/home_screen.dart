@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/demo_data.dart';
+import '../controllers/seller_controller.dart';
 import '../main.dart';
 import '../models/order.dart';
 import 'notifications_screen.dart';
@@ -11,10 +11,12 @@ class HomeScreen extends StatefulWidget {
     required this.onOrder,
     required this.filter,
     required this.onFilterChanged,
+    required this.controller,
   });
   final ValueChanged<Order> onOrder;
   final String filter;
   final ValueChanged<String> onFilterChanged;
+  final SellerController controller;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -29,8 +31,53 @@ class _HomeScreenState extends State<HomeScreen> {
     'Delivery': ['ready', 'out_for_delivery'],
     'Done': ['delivered', 'cancelled'],
   };
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_refresh);
+    if (widget.controller.orders.isEmpty) widget.controller.refreshHome();
+  }
 
-  List<Order> get shown => orders.where((order) {
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  List<Order> get _orders => widget.controller.orders
+      .map(
+        (o) => Order(
+          o.id,
+          o.customer,
+          o.status,
+          o.items.map((item) {
+            final service = item['service'] is Map
+                ? item['service'] as Map
+                : const {};
+            final product = item['product'] is Map
+                ? item['product'] as Map
+                : const {};
+            final weight = _number(item['weight']);
+            final quantity = _number(item['quantity']).round();
+            return OrderItem(
+              '${item['service_name'] ?? service['name'] ?? product['name'] ?? 'Service'}',
+              _number(item['unit_price'] ?? item['price']),
+              serviceId: _int(item['service_id'] ?? service['id']),
+              productId: _int(item['product_id'] ?? product['id']),
+              byWeight: weight > 0 || item['weight'] != null,
+              weight: weight,
+              quantity: quantity == 0 ? 1 : quantity,
+            );
+          }).toList(),
+          phone: o.phone,
+          address: o.address,
+          invoiceUrl: o.raw['invoice_url']?.toString(),
+        ),
+      )
+      .toList();
+  static double _number(dynamic value) =>
+      value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
+  static int? _int(dynamic value) =>
+      value is int ? value : int.tryParse('$value');
+  List<Order> get shown => _orders.where((order) {
     if (query.isNotEmpty) {
       return '${order.id}${order.customer}${order.phone}'
           .toLowerCase()
@@ -40,11 +87,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }).toList();
 
   int count(String tab) =>
-      orders.where((o) => groups[tab]!.contains(o.status)).length;
+      _orders.where((o) => groups[tab]!.contains(o.status)).length;
 
   @override
   Widget build(BuildContext context) {
-    final active = orders
+    final active = _orders
         .where((o) => !['delivered', 'cancelled'].contains(o.status))
         .length;
     return Column(
@@ -62,11 +109,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Saket Store · DL-SKT',
+                          widget.controller.storeName ?? 'Your Store',
                           style: TextStyle(
                             color: Color(0xffdbe4fb),
                             fontSize: 13,
@@ -74,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         SizedBox(height: 5),
                         Text(
-                          'Hi, Manager',
+                          'Hi, ${widget.controller.managerName ?? 'Manager'}',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 24,
@@ -84,13 +131,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     Badge(
-                      label: const Text('6'),
+                      label: Text('${widget.controller.unreadCount}'),
                       backgroundColor: const Color(0xffd92d20),
                       child: IconButton(
                         tooltip: 'Notifications',
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const NotificationsScreen(),
+                            builder: (_) => NotificationsScreen(
+                              controller: widget.controller,
+                            ),
                           ),
                         ),
                         style: IconButton.styleFrom(
@@ -230,6 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    widget.controller.removeListener(_refresh);
     _filterController.dispose();
     super.dispose();
   }

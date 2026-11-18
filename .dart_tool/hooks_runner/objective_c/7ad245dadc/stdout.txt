@@ -1,0 +1,55 @@
+Running `(cd /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/; ANDROID_HOME=/Users/amanthakur/Library/Android/sdk TMPDIR=/var/folders/fd/2f1yq5151zscw25yj2g55mgr0000gn/T/ PATH=/Users/amanthakur/Development/flutter/bin:/Users/amanthakur/Library/Android/sdk/cmdline-tools/latest/bin:/Users/amanthakur/Library/Android/sdk/platform-tools:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/Library/Apple/usr/bin:/opt/homebrew/bin:/Users/amanthakur/.codex/tmp/arg0-macos/codex-arg0lXQxEY:/Users/amanthakur/Development/flutter/bin:/Users/amanthakur/Library/Android/sdk/cmdline-tools/latest/bin:/Users/amanthakur/Library/Android/sdk/platform-tools:/Users/amanthakur/.vscode/extensions/openai.chatgpt-26.1111.21308-darwin-arm64/bin/macos-aarch64:/Users/amanthakur/.docker/bin HOME=/Users/amanthakur /Users/amanthakur/Development/flutter/bin/cache/dart-sdk/bin/dart '--packages=/Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/package_config.json' '/Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/objective_c/7ad245dadc/hook.dill' '--config=/Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/objective_c/7ad245dadc/input.json' )`.
+INFO: 2026-11-17 13:27:02.652734: Using compiler /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang from BuildInput.cCompiler.cc.
+
+INFO: 2026-11-17 13:27:02.658089: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 -c /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/include/dart_api_dl.c -fpic -gline-tables-only -I src -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/include/dart_api_dl.c.o
+
+INFO: 2026-11-17 13:27:02.659453: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 -c /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/objective_c.c -fpic -gline-tables-only -I src -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.c.o
+
+INFO: 2026-11-17 13:27:02.659665: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/input_stream_adapter.m -fpic -gline-tables-only -I src -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/input_stream_adapter.m.o
+
+INFO: 2026-11-17 13:27:02.659973: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/observer.m -fpic -gline-tables-only -I src -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/observer.m.o
+
+.m.o
+
+INFO: 2026-11-17 13:27:02.660106: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/ns_number.m -fpic -gline-tables-only -I src -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/ns_number.m.o
+
+INFO: 2026-11-17 13:27:02.660238: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/protocol.m -fpic -gline-tables-only -I src -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/protocol.m.o
+
+INFO: 2026-11-17 13:27:02.660375: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 -x objective-c -fobjc-arc -c /Users/amanthakur/.pub-cache/hosted/pub.dev/objective_c-9.5.0/src/objective_c_bindings_generated.m -fpic -gline-tables-only -I src -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c_bindings_generated.m.o
+
+INFO: 2026-11-17 13:27:02.991987: 
+INFO: 2026-11-17 13:27:02.992125: 
+INFO: 2026-11-17 13:27:02.992172: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/observer.m.o
+
+INFO: 2026-11-17 13:27:02.992481: 
+INFO: 2026-11-17 13:27:02.992529: 
+INFO: 2026-11-17 13:27:02.992557: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/include/dart_api_dl.c.o
+
+INFO: 2026-11-17 13:27:02.993654: 
+INFO: 2026-11-17 13:27:02.993691: 
+INFO: 2026-11-17 13:27:02.993711: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.c.o
+
+INFO: 2026-11-17 13:27:02.993868: 
+INFO: 2026-11-17 13:27:02.993930: 
+INFO: 2026-11-17 13:27:02.993958: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/protocol.m.o
+
+INFO: 2026-11-17 13:27:03.353863: 
+INFO: 2026-11-17 13:27:03.353918: 
+INFO: 2026-11-17 13:27:03.353958: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/ns_number.m.o
+
+INFO: 2026-11-17 13:27:03.379767: 
+INFO: 2026-11-17 13:27:03.379798: 
+INFO: 2026-11-17 13:27:03.379872: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.m.o
+
+ter.m.o
+
+INFO: 2026-11-17 13:27:03.430725: 
+INFO: 2026-11-17 13:27:03.430767: 
+INFO: 2026-11-17 13:27:03.430781: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c_bindings_generated.m.o
+
+INFO: 2026-11-17 13:27:03.431150: Running: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -shared -Wl,-encryptable -undefined dynamic_lookup -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.5.sdk -target arm64-apple-darwin -mmacos-version-min=13 /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/include/dart_api_dl.c.o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.c.o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/input_stream_adapter.m.o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c.m.o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/observer.m.o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/ns_number.m.o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/protocol.m.o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/obj/src/objective_c_bindings_generated.m.o -o /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/objective_c.dylib
+
+INFO: 2026-11-17 13:27:03.593903: 
+INFO: 2026-11-17 13:27:03.593986: 
+INFO: 2026-11-17 13:27:03.594002: Generated /Users/amanthakur/Documents/nitin company/dry-cleaning-store-vendor-flutter/.dart_tool/hooks_runner/shared/objective_c/build/7ad245dadc/objective_c.dylib
+

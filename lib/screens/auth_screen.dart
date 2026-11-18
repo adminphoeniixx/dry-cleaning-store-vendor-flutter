@@ -1,196 +1,165 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/seller_controller.dart';
+import '../core/api_exception.dart';
 import '../main.dart';
 import 'seller_registration_screen.dart';
 
-class AuthScreen extends StatelessWidget {
-  const AuthScreen({super.key, required this.onLogin});
-  final VoidCallback onLogin;
-
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key, required this.controller});
+  final SellerController controller;
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xfff4f6fb),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final headerHeight = (constraints.maxHeight * .40).clamp(
-              288.0,
-              350.0,
-            );
-            return SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      height: headerHeight,
-                      padding: const EdgeInsets.fromLTRB(32, 58, 32, 34),
-                      decoration: const BoxDecoration(
-                        color: brand,
-                        borderRadius: BorderRadius.vertical(
-                          bottom: Radius.circular(30),
-                        ),
-                      ),
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          LaundryLogo(size: 74),
-                          SizedBox(height: 28),
-                          Text(
-                            'Store app',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 27,
-                              height: 1.1,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            'For store managers · Mamchandi Laundry\nExpress',
-                            style: TextStyle(
-                              color: Color(0xffdbe4fb),
-                              fontSize: 16,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(32, 34, 32, 22),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const _FieldLabel('Email or mobile number'),
-                          const SizedBox(height: 9),
-                          const _LoginField(
-                            value: 'manager1@laundry.test',
-                            keyboardType: TextInputType.emailAddress,
-                          ),
-                          const SizedBox(height: 21),
-                          const _FieldLabel('Password'),
-                          const SizedBox(height: 9),
-                          const _LoginField(value: 'password', obscure: true),
-                          const SizedBox(height: 21),
-                          SizedBox(
-                            height: 58,
-                            child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                elevation: 0,
-                                backgroundColor: brand,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15),
-                                ),
-                                textStyle: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              onPressed: onLogin,
-                              child: const Text('Log in'),
-                            ),
-                          ),
-                          const SizedBox(height: 26),
-                          const Text(
-                            'Prices, slots, coupons and reports are managed in the web panel.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xff7b869e),
-                              fontSize: 13,
-                              height: 1.45,
-                            ),
-                          ),
-                          const SizedBox(height: 42),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text(
-                                'New store partner? ',
-                                style: TextStyle(color: Color(0xff7b869e)),
-                              ),
-                              InkWell(
-                                onTap: () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const SellerRegistrationScreen(),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Create account',
-                                  style: TextStyle(
-                                    color: brand,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  final phone = TextEditingController(), otp = TextEditingController();
+  bool otpSent = false, busy = false;
+  @override
+  void dispose() {
+    phone.dispose();
+    otp.dispose();
+    super.dispose();
+  }
+
+  void _note(String value) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(value)));
+  Future<void> _submit() async {
+    if (phone.text.trim().length != 10)
+      return _note('Enter a valid 10-digit mobile number.');
+    setState(() => busy = true);
+    try {
+      if (!otpSent) {
+        final response = await widget.controller.sendOtp(phone.text.trim());
+        if (response['is_new_user'] == true) {
+          if (!mounted) return;
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SellerRegistrationScreen(
+                phone: phone.text.trim(),
+                controller: widget.controller,
               ),
-            );
-          },
+            ),
+          );
+          return;
+        }
+        setState(() => otpSent = true);
+        _note(response['message']?.toString() ?? 'OTP sent.');
+      } else {
+        if (otp.text.trim().length != 4) return _note('Enter the 4-digit OTP.');
+        await widget.controller.verifyOtp(phone.text.trim(), otp.text.trim());
+      }
+    } on ApiException catch (e) {
+      _note(e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  InputDecoration _input(String hint) => InputDecoration(
+    counterText: '',
+    hintText: hint,
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+  );
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xfff4f6fb),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(32, 58, 32, 34),
+              color: brand,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LaundryLogo(size: 74),
+                  SizedBox(height: 28),
+                  Text(
+                    'Store app',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 27,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Log in with your mobile number',
+                    style: TextStyle(color: Color(0xffdbe4fb), fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    otpSent
+                        ? 'Enter the OTP sent to ${phone.text}'
+                        : 'Mobile number',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 9),
+                  TextField(
+                    controller: otpSent ? otp : phone,
+                    keyboardType: TextInputType.phone,
+                    maxLength: otpSent ? 4 : 10,
+                    decoration: _input(
+                      otpSent ? '4-digit OTP' : '10-digit mobile number',
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: 56,
+                    child: FilledButton(
+                      onPressed: busy ? null : _submit,
+                      style: FilledButton.styleFrom(backgroundColor: brand),
+                      child: busy
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text(otpSent ? 'Verify & log in' : 'Send OTP'),
+                    ),
+                  ),
+                  if (otpSent)
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => otpSent = false),
+                      child: const Text('Use a different number'),
+                    ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('New store partner? '),
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SellerRegistrationScreen(
+                              controller: widget.controller,
+                            ),
+                          ),
+                        ),
+                        child: const Text('Create account'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: const TextStyle(
-      color: Color(0xff44506b),
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
     ),
-  );
-}
-
-class _LoginField extends StatelessWidget {
-  const _LoginField({
-    required this.value,
-    this.obscure = false,
-    this.keyboardType,
-  });
-  final String value;
-  final bool obscure;
-  final TextInputType? keyboardType;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 64,
-    child: TextFormField(
-      initialValue: value,
-      obscureText: obscure,
-      keyboardType: keyboardType,
-      style: const TextStyle(
-        color: Color(0xff0f1a33),
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-      ),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-        enabledBorder: _border(const Color(0xffe5e9f2)),
-        focusedBorder: _border(brand),
-      ),
-    ),
-  );
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(15),
-    borderSide: BorderSide(color: color, width: 1.5),
   );
 }
 

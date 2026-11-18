@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../main.dart';
 import '../models/order.dart';
+import '../controllers/seller_controller.dart';
 import 'edit_items_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
@@ -9,9 +11,11 @@ class OrderDetailScreen extends StatefulWidget {
     super.key,
     required this.order,
     required this.onBack,
+    required this.controller,
   });
   final Order order;
   final VoidCallback onBack;
+  final SellerController controller;
   @override
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
 }
@@ -262,135 +266,169 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return embedded ? row : _card(row);
   }
 
-  void _showAssign(String label) {
-    var selected = label.startsWith('Pickup')
-        ? o.pickupRider ?? 'Rider 11'
-        : o.deliveryRider ?? 'Rider 11';
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => Container(
-          margin: const EdgeInsets.only(top: 100),
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: const Color(0xffe5e9f2),
-                    borderRadius: BorderRadius.circular(5),
+  Future<void> _showAssign(String label) async {
+    try {
+      final riders = await widget.controller.availableRiders(o.id);
+      if (!mounted) return;
+      var selected = label.startsWith('Pickup')
+          ? o.pickupRider ?? 'Rider 11'
+          : o.deliveryRider ?? 'Rider 11';
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setSheetState) => Container(
+            margin: const EdgeInsets.only(top: 100),
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xffe5e9f2),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                'Assign ${label.toLowerCase()}',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 22),
+                Text(
+                  'Assign ${label.toLowerCase()}',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              Text(
-                '${o.id} · ${o.address}',
-                style: const TextStyle(color: Color(0xff7b869e), fontSize: 13),
-              ),
-              const SizedBox(height: 18),
-              ...['Rider 11', 'Rider 12'].map(
-                (rider) => Padding(
-                  padding: const EdgeInsets.only(bottom: 11),
-                  child: InkWell(
-                    onTap: () => setSheetState(() => selected = rider),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        color: selected == rider
-                            ? const Color(0xffeef2fd)
-                            : Colors.white,
-                        border: Border.all(
-                          color: selected == rider
-                              ? brand
-                              : const Color(0xffe5e9f2),
-                          width: selected == rider ? 2 : 1.5,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            selected == rider
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            color: selected == rider
-                                ? brand
-                                : const Color(0xffdbe4fb),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                Text(
+                  '${o.id} · ${o.address}',
+                  style: const TextStyle(
+                    color: Color(0xff7b869e),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                ...riders
+                    .where((r) => r.available)
+                    .map(
+                      (rider) => Padding(
+                        padding: const EdgeInsets.only(bottom: 11),
+                        child: InkWell(
+                          onTap: () =>
+                              setSheetState(() => selected = rider.name),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.all(15),
+                            decoration: BoxDecoration(
+                              color: selected == rider.name
+                                  ? const Color(0xffeef2fd)
+                                  : Colors.white,
+                              border: Border.all(
+                                color: selected == rider.name
+                                    ? brand
+                                    : const Color(0xffe5e9f2),
+                                width: selected == rider.name ? 2 : 1.5,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
                               children: [
-                                Text(
-                                  rider,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                                Icon(
+                                  selected == rider.name
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_off,
+                                  color: selected == rider.name
+                                      ? brand
+                                      : const Color(0xffdbe4fb),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        rider.name,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${rider.phone} · ${rider.vehicle}',
+                                        style: const TextStyle(
+                                          color: Color(0xff7b869e),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  rider == 'Rider 11'
-                                      ? '9000000211 · 2 active tasks'
-                                      : '9000000212 · 2 active tasks',
-                                  style: const TextStyle(
-                                    color: Color(0xff7b869e),
-                                    fontSize: 12,
-                                  ),
-                                ),
+                                _Pill('Online'),
                               ],
                             ),
                           ),
-                          _Pill('Online'),
-                        ],
+                        ),
+                      ),
+                    ),
+                const SizedBox(height: 2),
+                SizedBox(
+                  height: 56,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: brand),
+                    onPressed: () async {
+                      final matching = riders
+                          .where((r) => r.name == selected)
+                          .toList();
+                      if (matching.isEmpty) return;
+                      final rider = matching.first;
+                      try {
+                        await widget.controller.assignRider(
+                          o.id,
+                          label.startsWith('Pickup') ? 'pickup' : 'delivery',
+                          rider.id,
+                        );
+                        if (!mounted) return;
+                        setState(() {
+                          if (label.startsWith('Pickup')) {
+                            o.pickupRider = rider.name;
+                          } else {
+                            o.deliveryRider = rider.name;
+                          }
+                        });
+                        await widget.controller.refreshHome();
+                        if (context.mounted) Navigator.pop(context);
+                      } catch (e) {
+                        if (context.mounted)
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(SnackBar(content: Text('$e')));
+                      }
+                    },
+                    child: const Text(
+                      'Assign rider',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              SizedBox(
-                height: 56,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: brand),
-                  onPressed: () {
-                    setState(() {
-                      if (label.startsWith('Pickup')) {
-                        o.pickupRider = selected;
-                      } else {
-                        o.deliveryRider = selected;
-                      }
-                    });
-                    Navigator.pop(context);
-                  },
-                  child: const Text(
-                    'Assign rider',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   Widget _items(BuildContext c) => _card(
@@ -407,7 +445,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             TextButton(
               onPressed: () => Navigator.push(
                 c,
-                MaterialPageRoute(builder: (_) => EditItemsScreen(order: o)),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      EditItemsScreen(order: o, controller: widget.controller),
+                ),
               ).then((_) => setState(() {})),
               child: const Text('Edit items'),
             ),
@@ -507,7 +548,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         ),
         TextButton(
-          onPressed: () => setState(() => o.paid = true),
+          onPressed: o.paid
+              ? null
+              : () async {
+                  try {
+                    await widget.controller.markPaid(o.id);
+                    if (mounted) setState(() => o.paid = true);
+                  } catch (e) {
+                    if (mounted)
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text('$e')));
+                  }
+                },
           child: const Text('Mark paid'),
         ),
       ],
@@ -532,22 +584,56 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ),
   );
   Widget _estimate() => _card(
-    const ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: Color(0xffeef2fd),
-        foregroundColor: brand,
-        child: Icon(Icons.description_outlined),
+    Material(
+      color: Colors.transparent,
+      child: ListTile(
+        onTap: o.invoiceUrl == null || o.invoiceUrl!.isEmpty
+            ? null
+            : () async {
+                final opened = await launchUrl(
+                  Uri.parse(o.invoiceUrl!),
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!opened && mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Could not open invoice.')),
+                  );
+                }
+              },
+        contentPadding: EdgeInsets.zero,
+        leading: const CircleAvatar(
+          backgroundColor: Color(0xffeef2fd),
+          foregroundColor: brand,
+          child: Icon(Icons.description_outlined),
+        ),
+        title: const Text(
+          'Estimate',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: const Text('Print or share with customer'),
+        trailing: const Icon(Icons.chevron_right),
       ),
-      title: Text('Estimate', style: TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text('Print or share with customer'),
-      trailing: Icon(Icons.chevron_right),
     ),
   );
   Widget _cancel() => SizedBox(
     width: double.infinity,
     child: TextButton(
-      onPressed: () {},
+      onPressed: () async {
+        try {
+          await widget.controller.cancelOrder(
+            o.id,
+            'Cancelled by store manager',
+          );
+          if (mounted) {
+            setState(() => o.status = 'cancelled');
+            await widget.controller.refreshHome();
+          }
+        } catch (e) {
+          if (mounted)
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text('$e')));
+        }
+      },
       style: TextButton.styleFrom(
         foregroundColor: Colors.red,
         backgroundColor: const Color(0xfffdeceb),
@@ -583,24 +669,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         style: FilledButton.styleFrom(backgroundColor: brand),
         onPressed: _primaryLabel.isEmpty
             ? null
-            : () {
+            : () async {
                 if (o.status == 'ready' && o.deliveryRider == null) {
                   _showAssign('Delivery rider');
                   return;
                 }
-                setState(() {
-                  final next = {
-                    'pending': 'confirmed',
-                    'confirmed': 'pickup_assigned',
-                    'pickup_assigned': 'picked_up',
-                    'picked_up': 'at_store',
-                    'at_store': 'processing',
-                    'processing': 'ready',
-                    'ready': 'out_for_delivery',
-                    'out_for_delivery': 'delivered',
-                  }[o.status];
-                  if (next != null) o.status = next;
-                });
+                final next = {
+                  'pending': 'confirmed',
+                  'confirmed': 'pickup_assigned',
+                  'pickup_assigned': 'picked_up',
+                  'picked_up': 'at_store',
+                  'at_store': 'processing',
+                  'processing': 'ready',
+                  'ready': 'out_for_delivery',
+                  'out_for_delivery': 'delivered',
+                }[o.status];
+                if (next == null) return;
+                try {
+                  await widget.controller.updateStatus(o.id, next);
+                  if (!mounted) return;
+                  setState(() => o.status = next);
+                  await widget.controller.refreshHome();
+                } catch (e) {
+                  if (mounted)
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text('$e')));
+                }
               },
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

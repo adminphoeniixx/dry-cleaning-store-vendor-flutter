@@ -1,46 +1,101 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/seller_controller.dart';
+
 import '../main.dart';
 import 'add_rider_screen.dart';
 
 class RidersScreen extends StatefulWidget {
-  const RidersScreen({super.key});
+  const RidersScreen({super.key, required this.controller});
+  final SellerController controller;
   @override
   State<RidersScreen> createState() => _RidersScreenState();
 }
 
 class _RidersScreenState extends State<RidersScreen> {
-  final List<RiderData> _riders = const [
-    RiderData('Rider 11', '9000000211', 'DL01AB1211', 1, 2),
-    RiderData('Rider 12', '9000000212', 'DL01AB1221', 1, 1),
-  ];
+  List<RiderData> get _riders => widget.controller.riders
+      .map(
+        (r) => RiderData(
+          r.name,
+          r.phone,
+          r.vehicle,
+          r.pickups,
+          r.deliveries,
+          r.available,
+          r.active,
+        ),
+      )
+      .toList();
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.loadRiders();
+    widget.controller.addListener(_changed);
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 24, 16, 18),
     children: [
-      const Text(
+      Text(
         'Riders',
         style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 3),
-      const Text(
-        'Saket Store · 2 online',
+      Text(
+        '${widget.controller.storeName ?? 'Store'} · ${_riders.length} riders',
         style: TextStyle(color: Color(0xff7b869e), fontSize: 14),
       ),
       const SizedBox(height: 22),
-      ..._riders.expand(
-        (rider) => [
-          _RiderCard(
-            name: rider.name,
-            phone: rider.phone,
-            vehicle: rider.vehicle,
-            pickups: rider.pickups,
-            deliveries: rider.deliveries,
+      if (widget.controller.ridersLoading)
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.all(28),
+            child: CircularProgressIndicator(),
           ),
-          const SizedBox(height: 15),
-        ],
-      ),
+        )
+      else if (widget.controller.ridersError != null)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              widget.controller.ridersError!,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        )
+      else if (_riders.isEmpty)
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.all(28),
+            child: Text('No riders added yet'),
+          ),
+        )
+      else
+        ..._riders.expand(
+          (rider) => [
+            _RiderCard(
+              name: rider.name,
+              phone: rider.phone,
+              vehicle: rider.vehicle,
+              pickups: rider.pickups,
+              deliveries: rider.deliveries,
+              available: rider.available,
+              active: rider.active,
+            ),
+            const SizedBox(height: 15),
+          ],
+        ),
       OutlinedButton.icon(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(64),
@@ -54,9 +109,11 @@ class _RidersScreenState extends State<RidersScreen> {
         onPressed: () async {
           final rider = await Navigator.push<RiderData>(
             context,
-            MaterialPageRoute(builder: (_) => const AddRiderScreen()),
+            MaterialPageRoute(
+              builder: (_) => AddRiderScreen(controller: widget.controller),
+            ),
           );
-          if (rider != null && mounted) setState(() => _riders.add(rider));
+          if (rider != null && mounted) widget.controller.loadRiders();
         },
         icon: const Icon(Icons.add, size: 24),
         label: const Text(
@@ -75,9 +132,12 @@ class RiderData {
     this.vehicle,
     this.pickups,
     this.deliveries,
+    this.available,
+    this.active,
   );
   final String name, phone, vehicle;
   final int pickups, deliveries;
+  final bool available, active;
 }
 
 class _RiderCard extends StatelessWidget {
@@ -87,14 +147,17 @@ class _RiderCard extends StatelessWidget {
     required this.vehicle,
     required this.pickups,
     required this.deliveries,
+    required this.available,
+    required this.active,
   });
   final String name, phone, vehicle;
   final int pickups, deliveries;
+  final bool available, active;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: active ? Colors.white : const Color(0xfff1f3f7),
       borderRadius: BorderRadius.circular(20),
       boxShadow: const [
         BoxShadow(
@@ -134,7 +197,9 @@ class _RiderCard extends StatelessWidget {
                       width: 14,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: teal,
+                        color: available && active
+                            ? teal
+                            : const Color(0xff98a2b3),
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2.5),
                       ),
@@ -208,7 +273,13 @@ class _RiderCard extends StatelessWidget {
               teal,
             ),
             const SizedBox(width: 8),
-            _Pill('Online', const Color(0xffe6f7f4), teal),
+            _Pill(
+              available && active ? 'Online' : 'Offline',
+              available && active
+                  ? const Color(0xffe6f7f4)
+                  : const Color(0xfff1f3f7),
+              available && active ? teal : const Color(0xff667085),
+            ),
           ],
         ),
       ],
