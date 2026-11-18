@@ -1,0 +1,10 @@
+# Flutter and Android generated build output
+/build/
+/.dart_tool/
+/.flutter-plugins
+/.flutter-plugins-dependencies
+
+# Platform/editor generated files
+*.iml
+.idea/
+.vscode/
