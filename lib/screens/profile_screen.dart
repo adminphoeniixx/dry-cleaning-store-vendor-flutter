@@ -262,14 +262,16 @@ class ProfileScreen extends StatelessWidget {
                         email.text.trim(),
                       );
                       if (sheetContext.mounted) Navigator.pop(sheetContext);
-                      if (context.mounted)
+                      if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Profile updated')),
                         );
+                      }
                     } catch (e) {
-                      if (sheetContext.mounted)
+                      if (sheetContext.mounted) {
                         ScaffoldMessenger.of(sheetContext)
                             .showSnackBar(SnackBar(content: Text('$e')));
+                      }
                     }
                   },
                   child: const Text('Save changes'),
@@ -304,9 +306,10 @@ class ProfileScreen extends StatelessWidget {
         ),
       );
     } catch (e) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('$e')));
+      }
     }
   }
 
@@ -356,14 +359,16 @@ class ProfileScreen extends StatelessWidget {
                   confirmation.text,
                 );
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
-                if (context.mounted)
+                if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Password changed')),
                   );
+                }
               } catch (e) {
-                if (dialogContext.mounted)
+                if (dialogContext.mounted) {
                   ScaffoldMessenger.of(dialogContext)
                       .showSnackBar(SnackBar(content: Text('$e')));
+                }
               }
             },
             child: const Text('Update'),
