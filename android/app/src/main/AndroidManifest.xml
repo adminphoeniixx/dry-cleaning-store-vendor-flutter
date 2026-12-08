@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required in release builds for all HTTPS API requests. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Mamchandi Laundry Express"
         android:name="${applicationName}"

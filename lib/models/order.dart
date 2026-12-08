@@ -28,12 +28,32 @@ class Order {
     this.deliveryRider,
     this.paid = false,
     this.invoiceUrl,
+    this.totalAmount,
+    this.subtotal = 0,
+    this.deliveryCharge = 0,
+    this.cgst = 0,
+    this.sgst = 0,
+    this.pickupDate,
+    this.pickupSlot,
+    this.deliveryDate,
+    this.deliverySlot,
+    this.note,
+    this.distanceKm,
+    this.displayNumber,
   });
   String id, customer, status, phone, address;
   List<OrderItem> items;
   String? pickupRider, deliveryRider;
   bool paid;
   String? invoiceUrl;
+  final double? totalAmount;
+  final double subtotal, deliveryCharge, cgst, sgst;
+  final String? pickupDate, pickupSlot, deliveryDate, deliverySlot, note;
+  final double? distanceKm;
+  final String? displayNumber;
+  String get reference =>
+      displayNumber?.isNotEmpty == true ? displayNumber! : id;
   double get total =>
-      items.fold(0.0, (sum, item) => sum + item.amount) * 1.18 + 30;
+      totalAmount ??
+      (items.fold(0.0, (sum, item) => sum + item.amount) * 1.18 + 30);
 }

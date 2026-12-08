@@ -21,7 +21,25 @@ class OrderDetailScreen extends StatefulWidget {
 }
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
-  Order get o => widget.order;
+  late Order _order;
+  Order get o => _order;
+
+  @override
+  void initState() {
+    super.initState();
+    _order = widget.order;
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    try {
+      final detailed = await widget.controller.orderDetails(widget.order.id);
+      if (mounted) setState(() => _order = detailed.toOrder());
+    } catch (_) {
+      // The list payload is sufficient for the screen if detail loading fails.
+    }
+  }
+
   String get _statusLabel =>
       {
         'pending': 'Pending',
@@ -106,7 +124,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                o.id,
+                o.reference,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 20,
@@ -141,7 +159,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ),
                   ),
                   Text(
-                    '${o.address} · 0.8 km',
+                    '${o.address}${o.distanceKm == null ? '' : ' · ${o.distanceKm!.toStringAsFixed(1)} km'}',
                     style: const TextStyle(color: Color(0xff7b869e)),
                   ),
                   Text(
@@ -181,31 +199,48 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ],
         ),
         const Divider(height: 26),
-        const Row(
+        Row(
           children: [
-            Expanded(child: _Info('Pickup', 'Wed, 28 Oct\n17:00 - 20:00')),
-            Expanded(child: _Info('Delivery (earliest)', 'Fri, 30 Oct')),
+            Expanded(
+              child: _Info('Pickup', _schedule(o.pickupDate, o.pickupSlot)),
+            ),
+            Expanded(
+              child: _Info(
+                'Delivery (earliest)',
+                _schedule(o.deliveryDate, o.deliverySlot),
+              ),
+            ),
           ],
         ),
       ],
     ),
   );
-  Widget _note() => Container(
-    margin: const EdgeInsets.only(bottom: 14),
-    padding: const EdgeInsets.all(17),
-    decoration: BoxDecoration(
-      color: const Color(0xfffff7e6),
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: const Row(
-      children: [
-        Icon(Icons.sticky_note_2_outlined),
-        SizedBox(width: 12),
-        Text('Customer note: ', style: TextStyle(fontWeight: FontWeight.w700)),
-        Text('Call before coming'),
-      ],
-    ),
-  );
+  Widget _note() => o.note == null || o.note!.trim().isEmpty
+      ? const SizedBox.shrink()
+      : Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            color: const Color(0xfffff7e6),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.sticky_note_2_outlined),
+              const SizedBox(width: 12),
+              const Text(
+                'Customer note: ',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Expanded(child: Text(o.note!)),
+            ],
+          ),
+        );
+  String _schedule(String? date, String? slot) {
+    if (date == null || date.isEmpty) return 'Not scheduled';
+    return slot == null || slot.isEmpty ? date : '$date\n$slot';
+  }
+
   Widget _rider() {
     final hasPickup = o.pickupRider != null;
     final showDelivery =
@@ -494,7 +529,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ),
   );
   Widget _bill() {
-    final sub = o.items.fold(0.0, (a, i) => a + i.amount), tax = sub * .18;
+    final sub = o.subtotal > 0
+        ? o.subtotal
+        : o.items.fold(0.0, (a, i) => a + i.amount);
     return _card(
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -504,9 +541,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           _line('Item total', sub),
-          _line('Delivery Charge', 40),
-          _line('CGST (9%)', tax / 2),
-          _line('SGST (9%)', tax / 2),
+          _line('Delivery Charge', o.deliveryCharge),
+          _line('CGST (9%)', o.cgst),
+          _line('SGST (9%)', o.sgst),
           const Divider(),
           _line('Total', o.total, bold: true),
           const SizedBox(height: 12),

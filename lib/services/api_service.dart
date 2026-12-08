@@ -27,7 +27,7 @@ class ApiService {
 
   Future<dynamic> _request(
     String method,
-    
+
     String path, {
     Map<String, String>? query,
     Map<String, dynamic>? body,
@@ -43,16 +43,13 @@ class ApiService {
       final request = http.Request(method, uri)..headers.addAll(headers);
       if (body != null) request.body = jsonEncode(body);
       _debug('REQUEST $method $uri');
-      _debug('TOKEN ${token ?? 'No token'}');
-      _debug('BODY ${body == null ? '<empty>' : jsonEncode(body)}');
+      // Never write credentials, OTPs, or customer data to device logs.
+      _debug('Authenticated request: ${token?.isNotEmpty == true}');
       final streamed = await _client
           .send(request)
           .timeout(const Duration(seconds: 25));
       final response = await http.Response.fromStream(streamed);
       _debug('RESPONSE ${response.statusCode} $method $uri');
-      _debug(
-        'RESPONSE BODY ${response.body.isEmpty ? '<empty>' : response.body}',
-      );
       final decoded = response.body.isEmpty
           ? <String, dynamic>{}
           : jsonDecode(response.body);
@@ -80,6 +77,8 @@ class ApiService {
       );
     } on ApiException {
       rethrow;
+    } on FormatException {
+      throw ApiException('The server returned an invalid response.');
     } on Exception catch (error) {
       _debug('NETWORK ERROR $method $uri: $error');
       throw ApiException(

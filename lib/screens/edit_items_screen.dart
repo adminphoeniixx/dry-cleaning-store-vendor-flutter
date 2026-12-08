@@ -18,7 +18,28 @@ class EditItemsScreen extends StatefulWidget {
 
 class _EditItemsScreenState extends State<EditItemsScreen> {
   bool saving = false;
-  double get total => widget.order.total;
+  bool loadingDetails = true;
+  late Order _order;
+  double get total => _order.total;
+
+  @override
+  void initState() {
+    super.initState();
+    _order = widget.order;
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    try {
+      final detailed = await widget.controller.orderDetails(widget.order.id);
+      if (mounted) _order = detailed.toOrder();
+    } catch (_) {
+      // Keep the list payload available when the detail request cannot load.
+    } finally {
+      if (mounted) setState(() => loadingDetails = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
@@ -46,7 +67,7 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
                         ),
                       ),
                       Text(
-                        widget.order.id,
+                        _order.reference,
                         style: const TextStyle(
                           color: Color(0xff7b869e),
                           fontSize: 12,
@@ -89,10 +110,23 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ...widget.order.items.map(_item),
+                      if (loadingDetails)
+                        const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (_order.items.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Text('No items found for this order.'),
+                        )
+                      else
+                        ..._order.items.map(_item),
                       const SizedBox(height: 8),
                       TextButton.icon(
-                        onPressed: () {},
+                        onPressed: saving || loadingDetails
+                            ? null
+                            : _addCatalogItem,
                         icon: const Icon(Icons.add, size: 18),
                         label: const Text(
                           'Add item',
@@ -138,7 +172,7 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
                   height: 58,
                   child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: brand),
-                    onPressed: saving ? null : _save,
+                    onPressed: saving || loadingDetails ? null : _save,
                     child: Text(
                       saving ? 'Saving…' : 'Save items',
                       style: TextStyle(
@@ -156,7 +190,7 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
     ),
   );
   Future<void> _save() async {
-    final items = widget.order.items
+    final items = _order.items
         .where((item) => item.serviceId != null)
         .map(
           (item) => <String, dynamic>{
@@ -178,7 +212,7 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
     }
     setState(() => saving = true);
     try {
-      await widget.controller.updateItems(widget.order.id, items);
+      await widget.controller.updateItems(_order.id, items);
       await widget.controller.refreshHome();
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -189,6 +223,94 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
       if (mounted) setState(() => saving = false);
     }
   }
+
+  Future<void> _addCatalogItem() async {
+    try {
+      final catalog = await widget.controller.catalog();
+      if (!mounted) return;
+      final item = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * .65,
+            child: Column(
+              children: [
+                const ListTile(
+                  title: Text('Add catalogue item'),
+                  subtitle: Text('Select an item offered by this store'),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: catalog.isEmpty
+                      ? const Center(child: Text('No catalogue items found.'))
+                      : ListView.builder(
+                          itemCount: catalog.length,
+                          itemBuilder: (_, index) {
+                            final entry = catalog[index];
+                            final name =
+                                '${entry['name'] ?? entry['service_name'] ?? 'Service'}';
+                            final price = _number(
+                              entry['price'] ?? entry['unit_price'],
+                            );
+                            return ListTile(
+                              title: Text(name),
+                              subtitle: price == 0
+                                  ? null
+                                  : Text('₹${price.toStringAsFixed(0)}'),
+                              trailing: const Icon(Icons.add_circle_outline),
+                              onTap: () => Navigator.pop(sheetContext, entry),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (item == null || !mounted) return;
+      final serviceId = _id(item['service_id'] ?? item['id']);
+      final productId = _id(
+        item['product_id'] ?? (item['product'] as Map?)?['id'],
+      );
+      final byWeight =
+          item['by_weight'] == true ||
+          item['is_by_weight'] == true ||
+          '${item['pricing_type'] ?? item['unit']}'.toLowerCase().contains(
+            'kg',
+          );
+      if (serviceId == null || (!byWeight && productId == null)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('This catalogue item is missing pricing details.'),
+          ),
+        );
+        return;
+      }
+      setState(() {
+        _order.items.add(
+          OrderItem(
+            '${item['name'] ?? item['service_name'] ?? 'Service'}',
+            _number(item['price'] ?? item['unit_price']),
+            serviceId: serviceId,
+            productId: productId,
+            byWeight: byWeight,
+          ),
+        );
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
+  static int? _id(dynamic value) =>
+      value is int ? value : int.tryParse('${value ?? ''}');
+  static double _number(dynamic value) =>
+      value is num ? value.toDouble() : double.tryParse('${value ?? ''}') ?? 0;
 
   Widget _item(OrderItem item) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
@@ -251,7 +373,7 @@ class _EditItemsScreenState extends State<EditItemsScreen> {
     ),
   );
   Widget _bill() {
-    final sub = widget.order.items.fold(0.0, (sum, item) => sum + item.amount),
+    final sub = _order.items.fold(0.0, (sum, item) => sum + item.amount),
         tax = sub * .18;
     return Container(
       padding: const EdgeInsets.all(18),

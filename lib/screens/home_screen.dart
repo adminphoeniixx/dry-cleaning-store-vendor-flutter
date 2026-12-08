@@ -42,44 +42,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  List<Order> get _orders => widget.controller.orders
-      .map(
-        (o) => Order(
-          o.id,
-          o.customer,
-          o.status,
-          o.items.map((item) {
-            final service = item['service'] is Map
-                ? item['service'] as Map
-                : const {};
-            final product = item['product'] is Map
-                ? item['product'] as Map
-                : const {};
-            final weight = _number(item['weight']);
-            final quantity = _number(item['quantity']).round();
-            return OrderItem(
-              '${item['service_name'] ?? service['name'] ?? product['name'] ?? 'Service'}',
-              _number(item['unit_price'] ?? item['price']),
-              serviceId: _int(item['service_id'] ?? service['id']),
-              productId: _int(item['product_id'] ?? product['id']),
-              byWeight: weight > 0 || item['weight'] != null,
-              weight: weight,
-              quantity: quantity == 0 ? 1 : quantity,
-            );
-          }).toList(),
-          phone: o.phone,
-          address: o.address,
-          invoiceUrl: o.raw['invoice_url']?.toString(),
-        ),
-      )
-      .toList();
-  static double _number(dynamic value) =>
-      value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
-  static int? _int(dynamic value) =>
-      value is int ? value : int.tryParse('$value');
+  List<Order> get _orders =>
+      widget.controller.orders.map((o) => o.toOrder()).toList();
   List<Order> get shown => _orders.where((order) {
     if (query.isNotEmpty) {
-      return '${order.id}${order.customer}${order.phone}'
+      return '${order.reference}${order.customer}${order.phone}'
           .toLowerCase()
           .contains(query.toLowerCase());
     }
@@ -94,6 +61,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final active = _orders
         .where((o) => !['delivered', 'cancelled'].contains(o.status))
         .length;
+    final needsAction = _orders
+        .where((o) => ['pending', 'confirmed', 'ready'].contains(o.status))
+        .length;
+    final deliveredTotal = _orders
+        .where((o) => o.status == 'delivered')
+        .fold<double>(0, (sum, order) => sum + order.total);
     return Column(
       children: [
         SizedBox(
@@ -168,15 +141,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: inkColor,
                     ),
                     const SizedBox(width: 10),
-                    const _StatCard(
+                    _StatCard(
                       label: 'Need action',
-                      value: '6',
+                      value: '$needsAction',
                       color: amber,
                     ),
                     const SizedBox(width: 10),
-                    const _StatCard(
+                    _StatCard(
                       label: 'Delivered today',
-                      value: '₹1,320.42',
+                      value: '₹${deliveredTotal.toStringAsFixed(0)}',
                       color: teal,
                       flex: 15,
                     ),
@@ -392,7 +365,7 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      order.id,
+                      order.reference,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,

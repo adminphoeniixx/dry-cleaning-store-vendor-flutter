@@ -92,6 +92,13 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
             ),
+            const Divider(height: 1, indent: 70, endIndent: 18),
+            _action(
+              icon: Icons.lock_outline,
+              label: 'Change password',
+              context: context,
+              onTap: () => _changePassword(context),
+            ),
           ],
         ),
       ),

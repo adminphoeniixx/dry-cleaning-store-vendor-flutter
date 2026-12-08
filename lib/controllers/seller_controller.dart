@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_constants.dart';
+import '../core/api_exception.dart';
 import '../models/api_models.dart';
 import '../services/api_service.dart';
 
@@ -26,6 +27,10 @@ class SellerController extends ChangeNotifier {
     api.token = token;
     try {
       if (signedIn) await refreshHome();
+    } on ApiException catch (error) {
+      // Do not leave the user in a permanently broken signed-in state when a
+      // stored token has expired or was revoked.
+      if (error.statusCode == 401) await _clearSession(p);
     } finally {
       initialized = true;
       notifyListeners();
@@ -78,7 +83,7 @@ class SellerController extends ChangeNotifier {
           ApiConstants.orders,
           query: search?.isNotEmpty == true
               ? {'search': search!}
-              : {'active': '1', 'per_page': '50'},
+              : {'per_page': '50'},
         ),
         api.get(ApiConstants.unreadNotifications),
       ]);
@@ -94,9 +99,14 @@ class SellerController extends ChangeNotifier {
     }
   }
 
-  Future<ApiOrder> orderDetails(String id) async => ApiOrder.fromJson(
-    Map<String, dynamic>.from(await api.get('/orders/$id')),
-  );
+  Future<ApiOrder> orderDetails(String id) async {
+    final response = Map<String, dynamic>.from(await api.get('/orders/$id'));
+    // List endpoints contain `data: []`; the detail endpoint returns the
+    // individual order under `data` as well.
+    final order = response['data'] is Map ? response['data'] as Map : response;
+    return ApiOrder.fromJson(Map<String, dynamic>.from(order));
+  }
+
   Future<ApiOrder> updateStatus(String id, String status) async =>
       ApiOrder.fromJson(
         Map<String, dynamic>.from(
@@ -227,10 +237,24 @@ class SellerController extends ChangeNotifier {
       await api.post(ApiConstants.logout);
     } catch (_) {}
     final p = await SharedPreferences.getInstance();
-    await p.clear();
+    await _clearSession(p);
+    riders = [];
+    unreadCount = 0;
+    notifyListeners();
+  }
+
+  Future<void> _clearSession(SharedPreferences preferences) async {
+    await Future.wait([
+      preferences.remove('seller_token'),
+      preferences.remove('seller_store_id'),
+      preferences.remove('seller_store_name'),
+      preferences.remove('seller_manager_name'),
+    ]);
     token = null;
+    storeId = null;
+    storeName = null;
+    managerName = null;
     api.token = null;
     orders = [];
-    notifyListeners();
   }
 }

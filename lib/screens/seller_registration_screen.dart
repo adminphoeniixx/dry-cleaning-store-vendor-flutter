@@ -34,6 +34,8 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       city = TextEditingController(text: 'New Delhi'),
       pincode = TextEditingController(),
       gst = TextEditingController();
+  final latitudeInput = TextEditingController(),
+      longitudeInput = TextEditingController();
   double? latitude, longitude;
   bool otpSent = false, busy = false;
   @override
@@ -54,6 +56,8 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
       city,
       pincode,
       gst,
+      latitudeInput,
+      longitudeInput,
     ]) {
       c.dispose();
     }
@@ -80,7 +84,11 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
   Future<void> submit() async {
     if (!form.currentState!.validate()) return;
     if (!otpSent) return sendOtp();
-    if (latitude == null) return note('Please pin the store location.');
+    latitude = double.tryParse(latitudeInput.text.trim());
+    longitude = double.tryParse(longitudeInput.text.trim());
+    if (latitude == null || longitude == null) {
+      return note('Enter valid store latitude and longitude.');
+    }
     setState(() => busy = true);
     try {
       final data = await widget.controller!.registerStore({
@@ -169,20 +177,19 @@ class _SellerRegistrationScreenState extends State<SellerRegistrationScreen> {
             field('City', city),
             field('Pincode', pincode, type: TextInputType.number, length: 6),
             field('GSTIN (optional)', gst, optional: true),
-            ListTile(
-              tileColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              leading: const Icon(Icons.location_on_outlined, color: amber),
-              title: Text(
-                latitude == null ? 'Pin store location' : 'Location pinned',
-              ),
-              subtitle: const Text('Required for delivery radius'),
-              onTap: () => setState(() {
-                latitude = 28.6139;
-                longitude = 77.2090;
-              }),
+            const Padding(
+              padding: EdgeInsets.only(top: 3, bottom: 8),
+              child: Text('Store location (required for delivery radius)'),
+            ),
+            field(
+              'Latitude',
+              latitudeInput,
+              type: const TextInputType.numberWithOptions(decimal: true),
+            ),
+            field(
+              'Longitude',
+              longitudeInput,
+              type: const TextInputType.numberWithOptions(decimal: true),
             ),
             const SizedBox(height: 20),
             SizedBox(
