@@ -1,17 +1,37 @@
-# dryclean_saller_app
+# Dry Cleaning Store Vendor
 
-A new Flutter project.
+## Firebase setup
 
-## Getting Started
+Firebase configuration files are intentionally excluded from version control.
+Before running the app, install the FlutterFire CLI and generate local
+configuration for the Firebase project you are authorised to use:
 
-This project is a starting point for a Flutter application.
+```sh
+dart pub global activate flutterfire_cli
+flutterfire configure
+```
 
-A few resources to get you started if this is your first Flutter project:
+The command creates these ignored files:
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- `lib/firebase_options.dart`
+- `android/app/google-services.json`
+- `ios/Runner/GoogleService-Info.plist`
+- `macos/Runner/GoogleService-Info.plist`
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Alternatively, this checkout includes an ignored `firebase_options.dart` that
+reads Firebase values from `--dart-define` values. Supply the Firebase project,
+sender ID, storage bucket, and the app-specific API key/app ID values when
+building. For example:
+
+```sh
+flutter run \\
+  --dart-define=FIREBASE_PROJECT_ID=your-project-id \\
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=1234567890 \\
+  --dart-define=FIREBASE_STORAGE_BUCKET=your-project.firebasestorage.app \\
+  --dart-define=FIREBASE_ANDROID_API_KEY=your-rotated-key \\
+  --dart-define=FIREBASE_ANDROID_APP_ID=your-android-app-id
+```
+
+If this repository was previously public, rotate the exposed Google API keys
+in Google Cloud Console, restrict each replacement key to the intended app and
+APIs, then regenerate these files.
