@@ -1,4 +1,4 @@
-package com.example.dryclean_saller_app
+package com.mamchandi.laundryexpress.vendor
 
 import io.flutter.embedding.android.FlutterActivity
 

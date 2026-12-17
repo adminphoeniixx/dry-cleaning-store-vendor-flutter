@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/order.dart';
@@ -21,10 +23,15 @@ class _SellerShellState extends State<SellerShell> {
   Order? selected;
   String orderFilter = 'New';
   bool _rebuildScheduled = false;
+  bool _minimumSplashElapsed = false;
+
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _minimumSplashElapsed = true);
+    });
   }
 
   @override
@@ -53,7 +60,9 @@ class _SellerShellState extends State<SellerShell> {
 
   @override
   Widget build(BuildContext c) {
-    if (!widget.controller.initialized) return const _SplashScreen();
+    if (!_minimumSplashElapsed || !widget.controller.initialized) {
+      return const _SplashScreen();
+    }
     if (!widget.controller.signedIn) {
       return AuthScreen(controller: widget.controller);
     }

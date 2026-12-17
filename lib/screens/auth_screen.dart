@@ -170,7 +170,7 @@ class LaundryLogo extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(size * .26),
     child: Image.asset(
-      'assets/icons/laundry_logo.png',
+      'assets/icons/laundry_vendor_icon.png',
       width: size,
       height: size,
       fit: BoxFit.cover,

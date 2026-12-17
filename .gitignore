@@ -1,5 +1,6 @@
 # Flutter and Android generated build output
 /build/
+firebase-debug.log
 /.dart_tool/
 /.flutter-plugins
 /.flutter-plugins-dependencies

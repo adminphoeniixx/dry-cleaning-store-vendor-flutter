@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,8 +10,11 @@ import '../models/api_models.dart';
 import '../services/api_service.dart';
 
 class SellerController extends ChangeNotifier {
-  SellerController({ApiService? api}) : api = api ?? ApiService();
+  SellerController({ApiService? api}) : api = api ?? ApiService() {
+    _watchTokenRefresh();
+  }
   final ApiService api;
+  StreamSubscription<String>? _tokenRefreshSubscription;
   bool loading = false;
   bool initialized = false;
   String? token, storeId, storeName, managerName;
@@ -26,7 +32,10 @@ class SellerController extends ChangeNotifier {
     managerName = p.getString('seller_manager_name');
     api.token = token;
     try {
-      if (signedIn) await refreshHome();
+      if (signedIn) {
+        await _syncDeviceToken();
+        await refreshHome();
+      }
     } on ApiException catch (error) {
       // Do not leave the user in a permanently broken signed-in state when a
       // stored token has expired or was revoked.
@@ -51,6 +60,7 @@ class SellerController extends ChangeNotifier {
       }),
     );
     await _saveSession(data);
+    await _syncDeviceToken();
     await refreshHome();
   }
 
@@ -195,6 +205,47 @@ class SellerController extends ChangeNotifier {
 
   Future<void> removeDevice(String fcmToken) async =>
       api.delete('/devices', {'token': fcmToken});
+
+  void _watchTokenRefresh() {
+    try {
+      _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh
+          .listen((fcmToken) {
+            if (signedIn) {
+              registerDevice(
+                fcmToken,
+                platform: _devicePlatform,
+              ).catchError((_) {});
+            }
+          }, onError: (_) {});
+    } catch (_) {
+      // Messaging is optional on unsupported desktop platforms.
+    }
+  }
+
+  Future<void> _syncDeviceToken() async {
+    try {
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null) {
+        await registerDevice(fcmToken, platform: _devicePlatform);
+      }
+    } catch (_) {
+      // A notification token is not required for sign-in or app use.
+    }
+  }
+
+  String get _devicePlatform => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => 'ios',
+    TargetPlatform.android => 'android',
+    _ => 'web',
+  };
+
   Future<void> updateProfile(String name, String email) async {
     await api.put(ApiConstants.me, {'name': name, 'email': email});
     managerName = name;
@@ -256,5 +307,11 @@ class SellerController extends ChangeNotifier {
     managerName = null;
     api.token = null;
     orders = [];
+  }
+
+  @override
+  void dispose() {
+    _tokenRefreshSubscription?.cancel();
+    super.dispose();
   }
 }
