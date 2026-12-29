@@ -74,6 +74,7 @@ class ApiService {
             'Request failed (${response.statusCode})',
         statusCode: response.statusCode,
         errors: errors,
+        data: map,
       );
     } on ApiException {
       rethrow;

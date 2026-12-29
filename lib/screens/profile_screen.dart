@@ -58,6 +58,11 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              const Text(
+                'Edit',
+                style: TextStyle(color: brand, fontWeight: FontWeight.w600),
+              ),
             ],
           ),
         ),
@@ -95,7 +100,7 @@ class ProfileScreen extends StatelessWidget {
             const Divider(height: 1, indent: 70, endIndent: 18),
             _action(
               icon: Icons.lock_outline,
-              label: 'Change password',
+              label: 'Change web panel password',
               context: context,
               onTap: () => _changePassword(context),
             ),
@@ -326,10 +331,14 @@ class ProfileScreen extends StatelessWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Change password'),
+        title: const Text('Change web panel password'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const Text(
+              'This password is for the web panel. The app uses OTP to log in.',
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: password,
               obscureText: true,

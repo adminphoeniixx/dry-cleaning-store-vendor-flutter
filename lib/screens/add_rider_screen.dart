@@ -197,22 +197,10 @@ class _AddRiderScreenState extends State<AddRiderScreen> {
               child: FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: brand),
                 onPressed: loading ? null : _create,
-                child: loading
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2.5,
-                        ),
-                      )
-                    : const Text(
-                        'Create rider account',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                child: Text(
+                  loading ? 'Creating rider account…' : 'Create rider account',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ),

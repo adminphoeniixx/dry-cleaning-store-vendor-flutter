@@ -119,9 +119,20 @@ class AppNotification {
     : id = '${json['id']}',
       title = '${json['title'] ?? 'Notification'}',
       message = '${json['body'] ?? json['message'] ?? ''}',
-      unread = json['read_at'] == null,
+      unread = _isUnread(json),
       raw = json;
   final String id, title, message;
   final bool unread;
   final Map<String, dynamic> raw;
+
+  static bool _isUnread(Map<String, dynamic> json) {
+    final isRead = json['read'] ?? json['is_read'];
+    if (isRead is bool) return !isRead;
+    if (isRead is num) return isRead == 0;
+    if (isRead is String) {
+      if (isRead == '1' || isRead.toLowerCase() == 'true') return false;
+      if (isRead == '0' || isRead.toLowerCase() == 'false') return true;
+    }
+    return json['read_at'] == null;
+  }
 }

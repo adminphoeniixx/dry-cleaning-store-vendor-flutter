@@ -3,10 +3,16 @@ import 'package:flutter/material.dart';
 import '../controllers/seller_controller.dart';
 import '../main.dart';
 import '../models/api_models.dart';
+import '../models/order.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key, required this.controller});
+  const NotificationsScreen({
+    super.key,
+    required this.controller,
+    required this.onOrder,
+  });
   final SellerController controller;
+  final ValueChanged<Order> onOrder;
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
@@ -45,11 +51,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   onPressed: () async {
                     try {
                       await widget.controller.readAllNotifications();
-                      setState(
-                        () => future = widget.controller.notifications(),
-                      );
+                      if (!mounted) return;
+                      setState(() {
+                        future = widget.controller.notifications();
+                      });
                     } catch (e) {
-                      error(e);
+                      if (mounted) error(e);
                     }
                   },
                   child: const Text('Mark all read'),
@@ -81,15 +88,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     final item = items[i];
                     return InkWell(
                       onTap: () async {
-                        if (item.unread) {
-                          try {
-                            await widget.controller.readNotification(item.id);
-                            setState(
-                              () => future = widget.controller.notifications(),
+                        try {
+                          final data = item.raw['data'];
+                          final orderId = data is Map
+                              ? data['order_id']
+                              : item.raw['order_id'];
+                          if (orderId != null) {
+                            final order = await widget.controller.orderDetails(
+                              '$orderId',
                             );
-                          } catch (e) {
-                            error(e);
+                            if (item.unread)
+                              await widget.controller.readNotification(item.id);
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
+                            widget.onOrder(order.toOrder());
+                            return;
                           }
+                          if (item.unread) {
+                            await widget.controller.readNotification(item.id);
+                            if (!mounted) return;
+                            setState(() {
+                              future = widget.controller.notifications();
+                            });
+                          }
+                        } catch (e) {
+                          if (mounted) error(e);
                         }
                       },
                       child: Container(

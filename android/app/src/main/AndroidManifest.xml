@@ -2,7 +2,7 @@
     <!-- Required in release builds for all HTTPS API requests. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Mamchandi Laundry Express"
+        android:label="Mamchandi Laundry Vendor"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

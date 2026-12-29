@@ -23,48 +23,46 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: String.fromEnvironment('FIREBASE_WEB_API_KEY'),
-    appId: String.fromEnvironment('FIREBASE_WEB_APP_ID'),
-    messagingSenderId: String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID'),
-    projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
-    authDomain: String.fromEnvironment('FIREBASE_AUTH_DOMAIN'),
-    storageBucket: String.fromEnvironment('FIREBASE_STORAGE_BUCKET'),
-    measurementId: String.fromEnvironment('FIREBASE_WEB_MEASUREMENT_ID'),
+    apiKey: 'AIzaSyBijjvs7x53yRxj1aq9n1WtuGCeuepTLVs',
+    appId: '1:1067904610914:web:cdadfc7c20b4dcd4bf973b',
+    messagingSenderId: '1067904610914',
+    projectId: 'mamchandi-laundry-express',
+    authDomain: 'mamchandi-laundry-express.firebaseapp.com',
+    storageBucket: 'mamchandi-laundry-express.firebasestorage.app',
+    measurementId: 'G-NRJ61KXHT2',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: String.fromEnvironment('FIREBASE_ANDROID_API_KEY'),
-    appId: String.fromEnvironment('FIREBASE_ANDROID_APP_ID'),
-    messagingSenderId: String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID'),
-    projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
-    storageBucket: String.fromEnvironment('FIREBASE_STORAGE_BUCKET'),
+    apiKey: 'AIzaSyDqTpsVdFpn9FmcFvqXVkVNs9gCAhUFwqk',
+    appId: '1:1067904610914:android:da515d73e257056cbf973b',
+    messagingSenderId: '1067904610914',
+    projectId: 'mamchandi-laundry-express',
+    storageBucket: 'mamchandi-laundry-express.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: String.fromEnvironment('FIREBASE_IOS_API_KEY'),
-    appId: String.fromEnvironment('FIREBASE_IOS_APP_ID'),
-    messagingSenderId: String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID'),
-    projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
-    storageBucket: String.fromEnvironment('FIREBASE_STORAGE_BUCKET'),
-    iosBundleId: String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID'),
+    apiKey: 'AIzaSyAdI90gLHXMIjbr3-iwZ-KY8IURfLHhKTk',
+    appId: '1:1067904610914:ios:697574c4d0b652e3bf973b',
+    messagingSenderId: '1067904610914',
+    projectId: 'mamchandi-laundry-express',
+    storageBucket: 'mamchandi-laundry-express.firebasestorage.app',
+    iosBundleId: 'com.mamchandi.laundryexpress.vendor',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: String.fromEnvironment('FIREBASE_MACOS_API_KEY'),
-    appId: String.fromEnvironment('FIREBASE_MACOS_APP_ID'),
-    messagingSenderId: String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID'),
-    projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
-    storageBucket: String.fromEnvironment('FIREBASE_STORAGE_BUCKET'),
-    iosBundleId: String.fromEnvironment('FIREBASE_MACOS_BUNDLE_ID'),
+    apiKey: 'AIzaSyAdI90gLHXMIjbr3-iwZ-KY8IURfLHhKTk',
+    appId: '1:1067904610914:ios:ede5eb2641f5da81bf973b',
+    messagingSenderId: '1067904610914',
+    projectId: 'mamchandi-laundry-express',
+    storageBucket: 'mamchandi-laundry-express.firebasestorage.app',
+    iosBundleId: 'com.example.drycleanSallerApp',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: String.fromEnvironment('FIREBASE_WEB_API_KEY'),
-    appId: String.fromEnvironment('FIREBASE_WINDOWS_APP_ID'),
-    messagingSenderId: String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID'),
-    projectId: String.fromEnvironment('FIREBASE_PROJECT_ID'),
-    authDomain: String.fromEnvironment('FIREBASE_AUTH_DOMAIN'),
-    storageBucket: String.fromEnvironment('FIREBASE_STORAGE_BUCKET'),
-    measurementId: String.fromEnvironment('FIREBASE_WINDOWS_MEASUREMENT_ID'),
+    apiKey: 'AIzaSyBijjvs7x53yRxj1aq9n1WtuGCeuepTLVs',
+    appId: '1:1067904610914:web:cc5a313db2291f07bf973b',
+    messagingSenderId: '1067904610914',
+    projectId: 'mamchandi-laundry-express',
+    authDomain: 'mamchandi-laundry-express.firebaseapp.com',
+    storageBucket: 'mamchandi-laundry-express.firebasestorage.app',
+    measurementId: 'G-NLLXH31TM7',
   );
 }

@@ -54,23 +54,38 @@ class _RidersScreenState extends State<RidersScreen> {
       Expanded(
         child: RefreshIndicator(
           onRefresh: widget.controller.loadRiders,
-          child: ListView(
+          child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 18),
-            children: [
-              Text(
-                'Riders',
-                style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Riders',
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${widget.controller.storeName ?? 'Store'} · ${_riders.length} riders',
+                        style: TextStyle(
+                          color: Color(0xff7b869e),
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                '${widget.controller.storeName ?? 'Store'} · ${_riders.length} riders',
-                style: TextStyle(color: Color(0xff7b869e), fontSize: 14),
-              ),
-              const SizedBox(height: 22),
               if (widget.controller.ridersLoading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 56),
+                const SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -83,42 +98,56 @@ class _RidersScreenState extends State<RidersScreen> {
                   ),
                 )
               else if (widget.controller.ridersError != null)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      widget.controller.ridersError!,
-                      textAlign: TextAlign.center,
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        widget.controller.ridersError!,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 )
               else if (_riders.isEmpty)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(28),
-                    child: Text('No riders added yet'),
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(28),
+                      child: Text('No riders added yet'),
+                    ),
                   ),
                 )
               else
-                ..._riders.expand(
-                  (rider) => [
-                    _RiderCard(
-                      name: rider.name,
-                      phone: rider.phone,
-                      vehicle: rider.vehicle,
-                      pickups: rider.pickups,
-                      deliveries: rider.deliveries,
-                      available: rider.available,
-                      active: rider.active,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => RiderDetailScreen(rider: rider),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                  ],
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                  sliver: SliverList.list(
+                    children: _riders
+                        .expand(
+                          (rider) => [
+                            _RiderCard(
+                              name: rider.name,
+                              phone: rider.phone,
+                              vehicle: rider.vehicle,
+                              pickups: rider.pickups,
+                              deliveries: rider.deliveries,
+                              available: rider.available,
+                              active: rider.active,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      RiderDetailScreen(rider: rider),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 15),
+                          ],
+                        )
+                        .toList(),
+                  ),
                 ),
             ],
           ),

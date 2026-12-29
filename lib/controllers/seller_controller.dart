@@ -23,8 +23,20 @@ class SellerController extends ChangeNotifier {
   bool ridersLoading = false;
   String? ridersError;
   int unreadCount = 0;
+  Map<String, dynamic>? appConfig;
+  int _homeRequest = 0;
   bool get signedIn => token != null;
+  Future<void> _loadConfig() async {
+    try {
+      final config = await api.get('/config');
+      if (config is Map) appConfig = Map<String, dynamic>.from(config);
+    } catch (_) {
+      // Config is optional for startup and can be retried on next launch.
+    }
+  }
+
   Future<void> restoreSession() async {
+    unawaited(_loadConfig());
     final p = await SharedPreferences.getInstance();
     token = p.getString('seller_token');
     storeId = p.getString('seller_store_id');
@@ -71,7 +83,6 @@ class SellerController extends ChangeNotifier {
   Future<void> _saveSession(Map<String, dynamic> data) async {
     token = '${data['token']}';
     api.token = token;
-    if (kDebugMode) debugPrint('[SELLER_API] SAVED TOKEN $token');
     final user = data['user'] as Map? ?? {};
     final store = user['store'] as Map? ?? {};
     storeId = '${store['id'] ?? ''}';
@@ -85,28 +96,58 @@ class SellerController extends ChangeNotifier {
   }
 
   Future<void> refreshHome({String? search}) async {
+    final request = ++_homeRequest;
     loading = true;
     notifyListeners();
     try {
       final result = await Future.wait([
-        api.get(
+        _allPages(
           ApiConstants.orders,
-          query: search?.isNotEmpty == true
-              ? {'search': search!}
-              : {'per_page': '50'},
+          query: {
+            'per_page': '50',
+            if (search?.isNotEmpty == true) 'search': search!,
+          },
         ),
         api.get(ApiConstants.unreadNotifications),
       ]);
-      final payload = result[0] as Map;
-      orders = ((payload['data'] ?? []) as List)
+      if (request != _homeRequest) return;
+      orders = (result[0] as List)
           .whereType<Map>()
           .map((e) => ApiOrder.fromJson(Map<String, dynamic>.from(e)))
           .toList();
       unreadCount = ((result[1] as Map)['unread_count'] as num?)?.toInt() ?? 0;
     } finally {
-      loading = false;
-      notifyListeners();
+      if (request == _homeRequest) {
+        loading = false;
+        notifyListeners();
+      }
     }
+  }
+
+  Future<List<dynamic>> _allPages(
+    String path, {
+    Map<String, String> query = const {},
+  }) async {
+    final items = <dynamic>[];
+    var page = 1;
+    while (true) {
+      final response =
+          await api.get(path, query: {...query, 'page': '$page'}) as Map;
+      final data = response['data'];
+      if (data is! List) throw ApiException('Unexpected list response.');
+      items.addAll(data);
+      final meta = response['meta'];
+      final lastPage = meta is Map
+          ? int.tryParse('${meta['last_page']}')
+          : null;
+      final links = response['links'];
+      if (lastPage != null
+          ? page >= lastPage
+          : links is! Map || links['next'] == null)
+        break;
+      page++;
+    }
+    return items;
   }
 
   Future<ApiOrder> orderDetails(String id) async {
@@ -169,8 +210,8 @@ class SellerController extends ChangeNotifier {
   }
 
   Future<List<AppNotification>> notifications() async {
-    final d = await api.get(ApiConstants.notifications) as Map;
-    return ((d['data'] ?? []) as List)
+    final d = await _allPages(ApiConstants.notifications);
+    return d
         .whereType<Map>()
         .map((e) => AppNotification.fromJson(Map<String, dynamic>.from(e)))
         .toList();
@@ -284,7 +325,10 @@ class SellerController extends ChangeNotifier {
 
   Future<void> logout() async {
     try {
-      // Device token is optional until Firebase messaging is configured.
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null) await removeDevice(fcmToken);
+    } catch (_) {}
+    try {
       await api.post(ApiConstants.logout);
     } catch (_) {}
     final p = await SharedPreferences.getInstance();

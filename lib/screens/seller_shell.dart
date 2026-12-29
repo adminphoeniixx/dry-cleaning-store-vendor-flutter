@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 import '../models/order.dart';
 import '../controllers/seller_controller.dart';
@@ -24,11 +25,20 @@ class _SellerShellState extends State<SellerShell> {
   String orderFilter = 'New';
   bool _rebuildScheduled = false;
   bool _minimumSplashElapsed = false;
+  StreamSubscription<RemoteMessage>? _pushSubscription;
+  String? _pendingOrderId;
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onControllerChanged);
+    _pushSubscription = FirebaseMessaging.onMessageOpenedApp.listen(_onPush);
+    FirebaseMessaging.instance
+        .getInitialMessage()
+        .then((message) {
+          if (message != null) _onPush(message);
+        })
+        .catchError((_) {});
     Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _minimumSplashElapsed = true);
     });
@@ -44,6 +54,7 @@ class _SellerShellState extends State<SellerShell> {
   }
 
   void _onControllerChanged() {
+    _openPendingOrder();
     if (_rebuildScheduled) return;
     _rebuildScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -52,9 +63,36 @@ class _SellerShellState extends State<SellerShell> {
     });
   }
 
+  void _onPush(RemoteMessage message) {
+    final id = message.data['order_id'];
+    if (id != null) {
+      _pendingOrderId = '$id';
+      _openPendingOrder();
+    }
+  }
+
+  Future<void> _openPendingOrder() async {
+    if (!mounted ||
+        !widget.controller.initialized ||
+        !widget.controller.signedIn ||
+        _pendingOrderId == null)
+      return;
+    final id = _pendingOrderId!;
+    _pendingOrderId = null;
+    try {
+      final order = await widget.controller.orderDetails(id);
+      if (mounted) setState(() => selected = order.toOrder());
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
+    _pushSubscription?.cancel();
     super.dispose();
   }
 

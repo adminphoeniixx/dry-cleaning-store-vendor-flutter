@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../main.dart';
+import '../core/date_formatting.dart';
 import '../models/order.dart';
 import '../controllers/seller_controller.dart';
 import 'edit_items_screen.dart';
@@ -238,7 +239,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         );
   String _schedule(String? date, String? slot) {
     if (date == null || date.isEmpty) return 'Not scheduled';
-    return slot == null || slot.isEmpty ? date : '$date\n$slot';
+    final formatted = formatAppDate(date);
+    return slot == null || slot.isEmpty ? formatted : '$formatted\n$slot';
   }
 
   Widget _rider() {

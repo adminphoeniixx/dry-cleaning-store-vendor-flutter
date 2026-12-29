@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../controllers/seller_controller.dart';
@@ -23,10 +25,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String query = '';
+  Timer? _searchTimer;
   final ScrollController _filterController = ScrollController();
   final groups = const {
     'New': ['pending', 'confirmed'],
-    'Pickup': ['pickup_assigned'],
+    'Pickup': ['pickup_assigned', 'picked_up'],
     'In store': ['at_store', 'processing'],
     'Delivery': ['ready', 'out_for_delivery'],
     'Done': ['delivered', 'cancelled'],
@@ -46,9 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
       widget.controller.orders.map((o) => o.toOrder()).toList();
   List<Order> get shown => _orders.where((order) {
     if (query.isNotEmpty) {
-      return '${order.reference}${order.customer}${order.phone}'
-          .toLowerCase()
-          .contains(query.toLowerCase());
+      return true;
     }
     return groups[widget.filter]!.contains(order.status);
   }).toList();
@@ -104,6 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     Badge(
+                      isLabelVisible: widget.controller.unreadCount > 0,
                       label: Text('${widget.controller.unreadCount}'),
                       backgroundColor: const Color(0xffd92d20),
                       child: IconButton(
@@ -112,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           MaterialPageRoute(
                             builder: (_) => NotificationsScreen(
                               controller: widget.controller,
+                              onOrder: widget.onOrder,
                             ),
                           ),
                         ),
@@ -164,11 +167,26 @@ class _HomeScreenState extends State<HomeScreen> {
           child: SizedBox(
             height: 58,
             child: TextField(
-              onChanged: (value) => setState(() => query = value),
+              onChanged: (value) {
+                setState(() => query = value.trim());
+                _searchTimer?.cancel();
+                _searchTimer = Timer(
+                  const Duration(milliseconds: 400),
+                  () async {
+                    try {
+                      await widget.controller.refreshHome(search: query);
+                    } catch (e) {
+                      if (mounted)
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text('$e')));
+                    }
+                  },
+                );
+              },
               style: const TextStyle(fontSize: 15),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search, color: Color(0xff7b869e)),
-                hintText: 'Search order, customer or phone',
+                hintText: 'Search order number',
                 hintStyle: const TextStyle(color: Color(0xff7b869e)),
                 filled: true,
                 fillColor: Colors.white,
@@ -218,7 +236,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           curve: Curves.easeOut,
                         );
                         setState(() {
-                          query = '';
                           widget.onFilterChanged(tab);
                         });
                       },
@@ -252,6 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     widget.controller.removeListener(_refresh);
     _filterController.dispose();
     super.dispose();
